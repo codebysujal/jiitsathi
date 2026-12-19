@@ -38,8 +38,7 @@ export default function RootLayout({
           <main className="mx-auto min-h-[calc(100vh-4rem)] max-w-5xl pb-24 md:pb-12">
             {children}
           </main>
-<footer className="border-t border-slate-200/70 py-5 text-center text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
-  JIITSathi · Developed by{" "}
+<footer className="border-t border-slate-200/70 pt-5 pb-24 text-center text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400 md:pb-5">  JIITSathi · Developed by{" "}
   <span className="font-semibold text-slate-700 dark:text-slate-300">
     Sujal Srivastava
   </span>
