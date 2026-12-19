@@ -16,7 +16,7 @@ import {
   XCircle,
 } from "lucide-react";
 import type { Gender, JoinRequest, Ride } from "@/lib/types";
-import { formatRideDate, formatRideTime, getInitials } from "@/lib/helpers";
+import { cleanDisplayName, formatRideDate, formatRideTime, getInitials } from "@/lib/helpers";
 import { WhatsAppRevealBox } from "./WhatsAppRevealBox";
 
 interface RideCardProps {
@@ -47,7 +47,7 @@ export function RideCard({
   onRequestJoin,
   onReport,
 }: RideCardProps) {
-  const isMyRide = ride.posterId === currentUserId;
+  const posterDisplayName = cleanDisplayName(ride.posterName);
   const isFull = ride.seatsAvailable <= 0 || ride.status === "full";
   const blockedByGirlsOnly = ride.girlsOnly && !isMyRide && currentUserGender !== "female";
 
@@ -128,10 +128,10 @@ export function RideCard({
         {/* Poster row */}
         <div className="flex items-center gap-2 pt-0.5">
           <div className="flex h-7 w-7 items-center justify-center rounded-full bg-blue-100 text-[11px] font-bold text-blue-800 dark:bg-blue-950 dark:text-sky-300">
-            {getInitials(ride.posterName)}
+            {getInitials(posterDisplayName)}
           </div>
           <span className="text-xs text-slate-600 dark:text-slate-400">
-            Posted by <span className="font-semibold text-slate-800 dark:text-slate-200">{ride.posterName}</span>
+            Posted by <span className="font-semibold text-slate-800 dark:text-slate-200">{posterDisplayName}</span>
           </span>
         </div>
       </div>

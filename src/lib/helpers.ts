@@ -102,3 +102,12 @@ export function getInitials(name: string): string {
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
+/** Remove JIIT enrollment/registration IDs from names shown in the UI. */
+export function cleanDisplayName(name: string): string {
+  if (!name) return "JIIT Student";
+
+  return name
+    .replace(/\bJ?\d{8,}\b/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
