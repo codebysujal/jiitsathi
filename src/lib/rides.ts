@@ -229,10 +229,7 @@ export async function createJoinRequest(
   const requestId = `${ride.id}_${requester.uid}`;
   const reqRef = doc(firestore, "joinRequests", requestId);
 
-  const existing = await getDoc(reqRef);
-  if (existing.exists()) {
-    throw new Error("You have already sent a request for this ride.");
-  }
+
 
   await setDoc(reqRef, {
     rideId: ride.id,
