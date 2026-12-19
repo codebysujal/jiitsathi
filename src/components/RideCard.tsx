@@ -48,6 +48,7 @@ export function RideCard({
   onReport,
 }: RideCardProps) {
   const posterDisplayName = cleanDisplayName(ride.posterName);
+const isMyRide = ride.posterId === currentUserId;
   const isFull = ride.seatsAvailable <= 0 || ride.status === "full";
   const blockedByGirlsOnly = ride.girlsOnly && !isMyRide && currentUserGender !== "female";
 
