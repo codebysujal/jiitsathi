@@ -52,9 +52,15 @@ service cloud.firestore {
 
       // Only the ride poster can update/cancel/delete their ride
       allow update: if isJiitUser()
-        && resource.data.posterId == request.auth.uid
-        && request.resource.data.posterId == resource.data.posterId
-        && !('posterPhone' in request.resource.data);
+  && resource.data.posterId == request.auth.uid
+  && request.resource.data.posterId == resource.data.posterId
+  && !('posterPhone' in request.resource.data)
+  && request.resource.data.diff(resource.data).affectedKeys()
+       .hasOnly(['seatsAvailable', 'status'])
+  && request.resource.data.seatsAvailable is int
+  && request.resource.data.seatsAvailable >= 0
+  && request.resource.data.seatsAvailable <= resource.data.seatsTotal
+  && request.resource.data.status in ['open', 'full', 'cancelled'];
 
       allow delete: if isJiitUser()
         && resource.data.posterId == request.auth.uid;
