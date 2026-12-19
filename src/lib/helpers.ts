@@ -107,7 +107,7 @@ export function cleanDisplayName(name: string): string {
   if (!name) return "JIIT Student";
 
   return name
-    .replace(/\bJ?\d{8,}\b/gi, "")
+    .replace(/\s+J\d{8,}\s*$/i, "")
     .replace(/\s+/g, " ")
     .trim();
 }
