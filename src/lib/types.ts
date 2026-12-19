@@ -53,6 +53,7 @@ export interface JoinRequest {
   requesterId: string;
   requesterName: string;
   requesterGender: Gender;
+seatsRequested: number;
   message: string;
   status: JoinRequestStatus;
   /** ONLY populated after the poster accepts this request. */

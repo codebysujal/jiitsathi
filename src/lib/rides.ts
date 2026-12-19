@@ -223,11 +223,19 @@ export async function fetchIncomingRequests(posterId: string): Promise<JoinReque
 export async function createJoinRequest(
   ride: Ride,
   requester: UserProfile,
-  message: string
+  message: string,
+  seatsRequested: number
 ): Promise<string> {
   const firestore = requireDb();
   const requestId = `${ride.id}_${requester.uid}`;
   const reqRef = doc(firestore, "joinRequests", requestId);
+if (
+  !Number.isInteger(seatsRequested) ||
+  seatsRequested < 1 ||
+  seatsRequested > ride.seatsAvailable
+) {
+  throw new Error("Invalid number of seats requested.");
+}
 
 
 
@@ -244,8 +252,9 @@ export async function createJoinRequest(
     posterName: ride.posterName,
     requesterId: requester.uid,
     requesterName: requester.name,
-    requesterGender: requester.gender,
-    message: message.trim().slice(0, 160),
+   requesterGender: requester.gender,
+seatsRequested,
+message: message.trim().slice(0, 160),
     status: "pending",
     posterPhone: null, // Revealed ONLY after acceptance!
     createdAt: serverTimestamp(),
@@ -293,11 +302,19 @@ export async function acceptJoinRequest(
       throw new Error("This ride no longer exists.");
     }
     const seatsAvailable = Number(rideSnap.data().seatsAvailable || 0);
-    if (seatsAvailable < 1) {
-      throw new Error("No seats left on this ride.");
-    }
+const seatsRequested = Number(reqSnap.data().seatsRequested || 1);
 
-    const newSeats = seatsAvailable - 1;
+if (
+  !Number.isInteger(seatsRequested) ||
+  seatsRequested < 1 ||
+  seatsRequested > seatsAvailable
+) {
+  throw new Error(
+    `Only ${seatsAvailable} seat${seatsAvailable === 1 ? "" : "s"} available for this ride.`
+  );
+}
+
+const newSeats = seatsAvailable - seatsRequested;
     tx.update(reqRef, {
       status: "accepted",
       posterPhone: phone,

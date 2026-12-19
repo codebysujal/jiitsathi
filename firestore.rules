@@ -78,13 +78,17 @@ service cloud.firestore {
         );
 
       // Student creates a pending join request for someone else's ride
-      allow create: if isJiitUser()
-        && request.resource.data.requesterId == request.auth.uid
-        && request.resource.data.posterId != request.auth.uid
-        && request.resource.data.status == 'pending'
-        && request.resource.data.posterPhone == null
-        && exists(/databases/$(database)/documents/rides/$(request.resource.data.rideId))
-        && get(/databases/$(database)/documents/rides/$(request.resource.data.rideId)).data.posterId == request.resource.data.posterId;
+     allow create: if isJiitUser()
+  && request.resource.data.requesterId == request.auth.uid
+  && request.resource.data.posterId != request.auth.uid
+  && request.resource.data.status == 'pending'
+  && request.resource.data.posterPhone == null
+  && request.resource.data.seatsRequested is int
+  && request.resource.data.seatsRequested >= 1
+  && exists(/databases/$(database)/documents/rides/$(request.resource.data.rideId))
+  && get(/databases/$(database)/documents/rides/$(request.resource.data.rideId)).data.posterId == request.resource.data.posterId
+  && get(/databases/$(database)/documents/rides/$(request.resource.data.rideId)).data.status == 'open'
+  && request.resource.data.seatsRequested <= get(/databases/$(database)/documents/rides/$(request.resource.data.rideId)).data.seatsAvailable;
 
       // Only the poster can accept or reject (and attach posterPhone when accepting)
       allow update: if isJiitUser()

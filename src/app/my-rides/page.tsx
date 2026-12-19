@@ -346,6 +346,10 @@ const TEST_STUDENT_PREVIEW = false;
                                 <p className="text-sm font-semibold text-slate-900 dark:text-white">
                                   {req.requesterName}
                                 </p>
+<p className="mt-0.5 text-xs font-semibold text-blue-700 dark:text-sky-300">
+  {req.seatsRequested || 1}{" "}
+  {(req.seatsRequested || 1) === 1 ? "seat" : "seats"} requested
+</p>
                                 {req.message && (
                                   <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
                                     &ldquo;{req.message}&rdquo;
@@ -372,7 +376,10 @@ const TEST_STUDENT_PREVIEW = false;
                                   <button
                                     type="button"
                                     onClick={() => handleAccept(req)}
-                                    disabled={busyId === req.id || ride.seatsAvailable < 1}
+                                    disabled={
+  busyId === req.id ||
+  ride.seatsAvailable < (req.seatsRequested || 1)
+}
                                     className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50"
                                   >
                                     {busyId === req.id ? (

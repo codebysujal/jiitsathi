@@ -8,7 +8,7 @@ import { formatRideDate, formatRideTime } from "@/lib/helpers";
 interface JoinRequestModalProps {
   ride: Ride | null;
   onClose: () => void;
-  onConfirm: (ride: Ride, message: string) => Promise<void>;
+ onConfirm: (ride: Ride, message: string, seatsRequested: number) => Promise<void>;
 }
 
 export function JoinRequestModal({
@@ -17,6 +17,7 @@ export function JoinRequestModal({
   onConfirm,
 }: JoinRequestModalProps) {
   const [message, setMessage] = useState("");
+const [seatsRequested, setSeatsRequested] = useState(1);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
@@ -33,8 +34,9 @@ export function JoinRequestModal({
     setError("");
     setSubmitting(true);
     try {
-      await onConfirm(ride, message);
+      await onConfirm(ride, message, seatsRequested);
       setMessage("");
+setSeatsRequested(1);
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not send request.");
@@ -78,13 +80,43 @@ export function JoinRequestModal({
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label
-              htmlFor="join-message"
-              className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400"
-            >
-              Short message (optional)
-            </label>
+  {/* Seats needed */}
+  <div>
+    <label
+      htmlFor="seats-requested"
+      className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400"
+    >
+      Seats needed
+    </label>
+
+    <select
+      id="seats-requested"
+      value={seatsRequested}
+      onChange={(e) => setSeatsRequested(Number(e.target.value))}
+      className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+    >
+      {Array.from({ length: ride.seatsAvailable }, (_, i) => i + 1).map(
+        (count) => (
+          <option key={count} value={count}>
+            {count} {count === 1 ? "seat" : "seats"}
+          </option>
+        )
+      )}
+    </select>
+
+    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+      Select 2 or more if you&apos;re booking for friends too.
+    </p>
+  </div>
+
+  {/* Message */}
+  <div>
+    <label
+      htmlFor="join-message"
+      className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400"
+    >
+      Short message (optional)
+    </label>
             <input
               id="join-message"
               type="text"

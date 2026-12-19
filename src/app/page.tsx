@@ -118,13 +118,24 @@ function RideBoard() {
     setToQuery(fromQuery);
   };
 
-  const handleConfirmJoin = async (ride: Ride, message: string) => {
-    if (!profile) return;
-    await createJoinRequest(ride, profile, message);
-    setToast(`Join request sent to ${ride.posterName}!`);
-    setTimeout(() => setToast(""), 3500);
-    await loadData(true);
-  };
+  const handleConfirmJoin = async (
+  ride: Ride,
+  message: string,
+  seatsRequested: number
+) => {
+  if (!profile) return;
+
+  await createJoinRequest(ride, profile, message, seatsRequested);
+
+  setToast(
+    `Request for ${seatsRequested} ${
+      seatsRequested === 1 ? "seat" : "seats"
+    } sent to ${ride.posterName}!`
+  );
+
+  setTimeout(() => setToast(""), 3500);
+  await loadData(true);
+};
 
   return (
     <div className="space-y-5 px-4 py-5">
