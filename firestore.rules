@@ -1,0 +1,117 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper: Only allow signed-in students with verified @mail.jiit.ac.in or @jiit.ac.in emails
+    function isJiitUser() {
+      return request.auth != null
+        && request.auth.token.email != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower().matches('^[^@]+@(mail\\.)?jiit\\.ac\\.in$');
+    }
+
+    function isOwner(uid) {
+      return isJiitUser() && request.auth.uid == uid;
+    }
+
+    // Public student profiles (NO phone numbers stored here!)
+    match /users/{uid} {
+      allow read: if isJiitUser();
+      allow create, update: if isOwner(uid)
+        && request.resource.data.uid == uid
+        && !('phone' in request.resource.data); // Never allow storing phone in public profile
+      allow delete: if false;
+
+      // Private WhatsApp contact number - strictly owner-only read/write.
+      // When a poster accepts a request, the poster's client copies their own
+      // phone number onto that specific joinRequest doc (visible only to that accepted student).
+      match /private/{docId} {
+        allow read, write: if isOwner(uid);
+      }
+    }
+
+    // Ride posts
+    match /rides/{rideId} {
+      allow read: if isJiitUser();
+
+      allow create: if isJiitUser()
+        && request.resource.data.posterId == request.auth.uid
+        && request.resource.data.from is string
+        && request.resource.data.from.size() > 0
+        && request.resource.data.to is string
+        && request.resource.data.to.size() > 0
+        && request.resource.data.seatsAvailable is int
+        && request.resource.data.seatsAvailable >= 1
+        && request.resource.data.seatsAvailable <= 8
+        && request.resource.data.costPerPerson is number
+        && request.resource.data.costPerPerson >= 0
+        && request.resource.data.rideType in ['Cab', 'Auto', 'Own car']
+        && request.resource.data.girlsOnly is bool
+        && request.resource.data.status == 'open'
+        && !('posterPhone' in request.resource.data); // Never expose poster phone on ride doc
+
+      // Only the ride poster can update/cancel/delete their ride
+      allow update: if isJiitUser()
+        && resource.data.posterId == request.auth.uid
+        && request.resource.data.posterId == resource.data.posterId
+        && !('posterPhone' in request.resource.data);
+
+      allow delete: if isJiitUser()
+        && resource.data.posterId == request.auth.uid;
+    }
+
+    // Join requests
+    // Privacy guarantee: ONLY the requester and the ride poster can read a joinRequest.
+    // The posterPhone field stays null while pending/rejected, and is populated ONLY
+    // when the poster accepts the request — so unaccepted students can NEVER read it.
+    match /joinRequests/{requestId} {
+      allow read: if isJiitUser()
+        && (
+          resource.data.requesterId == request.auth.uid
+          || resource.data.posterId == request.auth.uid
+        );
+
+      // Student creates a pending join request for someone else's ride
+      allow create: if isJiitUser()
+        && request.resource.data.requesterId == request.auth.uid
+        && request.resource.data.posterId != request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.posterPhone == null
+        && exists(/databases/$(database)/documents/rides/$(request.resource.data.rideId))
+        && get(/databases/$(database)/documents/rides/$(request.resource.data.rideId)).data.posterId == request.resource.data.posterId;
+
+      // Only the poster can accept or reject (and attach posterPhone when accepting)
+      allow update: if isJiitUser()
+        && resource.data.posterId == request.auth.uid
+        && request.resource.data.requesterId == resource.data.requesterId
+        && request.resource.data.posterId == resource.data.posterId
+        && request.resource.data.rideId == resource.data.rideId
+        && (
+          (request.resource.data.status == 'accepted'
+            && request.resource.data.posterPhone is string
+            && request.resource.data.posterPhone.size() >= 10)
+          || (request.resource.data.status == 'rejected'
+            && request.resource.data.posterPhone == null)
+        );
+
+      // Requester can withdraw a pending request; poster can clean up requests when deleting a ride
+      allow delete: if isJiitUser()
+        && (
+          (resource.data.requesterId == request.auth.uid && resource.data.status == 'pending')
+          || resource.data.posterId == request.auth.uid
+        );
+    }
+
+    // Safety reports (create-only; review in Firebase Console / Admin SDK)
+    match /reports/{reportId} {
+      allow create: if isJiitUser()
+        && request.resource.data.reporterId == request.auth.uid
+        && request.resource.data.targetType in ['ride', 'user']
+        && request.resource.data.targetId is string
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() > 0;
+
+      allow read, update, delete: if false;
+    }
+  }
+}

@@ -1,0 +1,45 @@
+import type { Metadata } from "next";
+import "./globals.css";
+import { AuthProvider } from "@/components/AuthContext";
+import { Navbar } from "@/components/Navbar";
+
+export const metadata: Metadata = {
+  title: "JIITSathi — Campus Ride Sharing",
+  description:
+    "Simple cab, auto, and carpool sharing board exclusively for JIIT students.",
+};
+
+// Runs before paint so dark mode doesn't flash white on reload
+const themeInitScript = `
+(function() {
+  try {
+    var saved = localStorage.getItem('jiitsathi-theme');
+    var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    if (saved === 'dark' || (!saved && prefersDark)) {
+      document.documentElement.classList.add('dark');
+    }
+  } catch (e) {}
+})();
+`;
+
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
+      <body className="min-h-screen font-sans">
+        <AuthProvider>
+          <Navbar />
+          <main className="mx-auto min-h-[calc(100vh-4rem)] max-w-5xl pb-24 md:pb-12">
+            {children}
+          </main>
+        </AuthProvider>
+      </body>
+    </html>
+  );
+}
