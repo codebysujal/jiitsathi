@@ -88,17 +88,18 @@ service cloud.firestore {
 
       // Only the poster can accept or reject (and attach posterPhone when accepting)
       allow update: if isJiitUser()
-        && resource.data.posterId == request.auth.uid
-        && request.resource.data.requesterId == resource.data.requesterId
-        && request.resource.data.posterId == resource.data.posterId
-        && request.resource.data.rideId == resource.data.rideId
-        && (
-          (request.resource.data.status == 'accepted'
-            && request.resource.data.posterPhone is string
-            && request.resource.data.posterPhone.size() >= 10)
-          || (request.resource.data.status == 'rejected'
-            && request.resource.data.posterPhone == null)
-        );
+  && resource.data.posterId == request.auth.uid
+  && resource.data.status == 'pending'
+  && request.resource.data.diff(resource.data).affectedKeys()
+       .hasOnly(['status', 'posterPhone', 'updatedAt'])
+  && (
+    (request.resource.data.status == 'accepted'
+      && request.resource.data.posterPhone is string
+      && request.resource.data.posterPhone.size() >= 10)
+    ||
+    (request.resource.data.status == 'rejected'
+      && request.resource.data.posterPhone == null)
+  );
 
       // Requester can withdraw a pending request; poster can clean up requests when deleting a ride
       allow delete: if isJiitUser()
