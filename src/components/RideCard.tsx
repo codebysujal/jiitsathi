@@ -172,12 +172,17 @@ const isMyRide = ride.posterId === currentUserId;
               View
             </Link>
           </div>
-        ) : myRequest?.status === "rejected" ? (
-          <div className="flex items-center gap-1.5 rounded-xl bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
-            <XCircle className="h-4 w-4" />
-            Request declined
-          </div>
-        ) : isFull ? (
+       ) : myRequest?.status === "rejected" ? (
+  <div className="flex items-center gap-1.5 rounded-xl bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
+    <XCircle className="h-4 w-4" />
+    Request declined
+  </div>
+) : myRequest?.status === "removed" ? (
+  <div className="flex items-center gap-1.5 rounded-xl bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
+    <XCircle className="h-4 w-4" />
+    Removed by poster — you can&apos;t request this ride again
+  </div>
+) : isFull ? (
           <button
             type="button"
             disabled
