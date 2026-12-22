@@ -90,27 +90,38 @@ service cloud.firestore {
   && get(/databases/$(database)/documents/rides/$(request.resource.data.rideId)).data.status == 'open'
   && request.resource.data.seatsRequested <= get(/databases/$(database)/documents/rides/$(request.resource.data.rideId)).data.seatsAvailable;
 
-      // Only the poster can accept or reject (and attach posterPhone when accepting)
-      allow update: if isJiitUser()
+  // Only the poster can accept/reject a pending request,
+// or remove a previously accepted passenger.
+allow update: if isJiitUser()
   && resource.data.posterId == request.auth.uid
-  && resource.data.status == 'pending'
   && request.resource.data.diff(resource.data).affectedKeys()
        .hasOnly(['status', 'posterPhone', 'updatedAt'])
   && (
-    (request.resource.data.status == 'accepted'
+    (
+      resource.data.status == 'pending'
+      && request.resource.data.status == 'accepted'
       && request.resource.data.posterPhone is string
-      && request.resource.data.posterPhone.size() >= 10)
+      && request.resource.data.posterPhone.size() >= 10
+    )
     ||
-    (request.resource.data.status == 'rejected'
-      && request.resource.data.posterPhone == null)
+    (
+      resource.data.status == 'pending'
+      && request.resource.data.status == 'rejected'
+      && request.resource.data.posterPhone == null
+    )
+    ||
+    (
+      resource.data.status == 'accepted'
+      && request.resource.data.status == 'removed'
+      && request.resource.data.posterPhone == null
+    )
   );
-
-      // Requester can withdraw a pending request; poster can clean up requests when deleting a ride
-      allow delete: if isJiitUser()
-        && (
-          (resource.data.requesterId == request.auth.uid && resource.data.status == 'pending')
-          || resource.data.posterId == request.auth.uid
-        );
+// Requester can withdraw a pending request; poster can clean up requests when deleting a ride
+allow delete: if isJiitUser()
+  && (
+    (resource.data.requesterId == request.auth.uid && resource.data.status == 'pending')
+    || resource.data.posterId == request.auth.uid
+  );
     }
 
     // Safety reports (create-only; review in Firebase Console / Admin SDK)

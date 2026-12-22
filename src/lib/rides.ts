@@ -335,12 +335,68 @@ export async function rejectJoinRequest(requestId: string): Promise<void> {
     updatedAt: serverTimestamp(),
   });
 }
+export async function removeAcceptedPassenger(
+  request: JoinRequest,
+  posterId: string
+): Promise<void> {
+  const firestore = requireDb();
+
+  const reqRef = doc(firestore, "joinRequests", request.id);
+  const rideRef = doc(firestore, "rides", request.rideId);
+
+  await runTransaction(firestore, async (tx) => {
+    const reqSnap = await tx.get(reqRef);
+
+    if (!reqSnap.exists()) {
+      throw new Error("This request no longer exists.");
+    }
+
+    const reqData = reqSnap.data();
+
+    if (reqData.posterId !== posterId) {
+      throw new Error("You cannot remove passengers from this ride.");
+    }
+
+    if (reqData.status !== "accepted") {
+      throw new Error("Only accepted passengers can be removed.");
+    }
+
+    const rideSnap = await tx.get(rideRef);
+
+    if (!rideSnap.exists()) {
+      throw new Error("This ride no longer exists.");
+    }
+
+    if (rideSnap.data().posterId !== posterId) {
+      throw new Error("You are not the owner of this ride.");
+    }
+
+    const seatsRequested = Number(reqData.seatsRequested || 1);
+    const seatsAvailable = Number(rideSnap.data().seatsAvailable || 0);
+    const seatsTotal = Number(rideSnap.data().seatsTotal || 0);
+
+    const restoredSeats = Math.min(
+      seatsTotal,
+      seatsAvailable + seatsRequested
+    );
+
+    tx.update(reqRef, {
+      status: "removed",
+      posterPhone: null,
+      updatedAt: serverTimestamp(),
+    });
+
+    tx.update(rideRef, {
+      seatsAvailable: restoredSeats,
+      status: restoredSeats > 0 ? "open" : "full",
+    });
+  });
+}
 
 export async function withdrawJoinRequest(requestId: string): Promise<void> {
   const firestore = requireDb();
   await deleteDoc(doc(firestore, "joinRequests", requestId));
 }
-
 // -----------------------------------------------------------------------------
 // REPORTS
 // -----------------------------------------------------------------------------

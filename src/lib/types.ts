@@ -4,8 +4,11 @@ export type RideType = "Cab" | "Auto" | "Own car";
 
 export type RideStatus = "open" | "full" | "cancelled";
 
-export type JoinRequestStatus = "pending" | "accepted" | "rejected";
-
+export type JoinRequestStatus =
+  | "pending"
+  | "accepted"
+  | "rejected"
+  | "removed";
 export type ReportTargetType = "ride" | "user";
 
 export interface UserProfile {

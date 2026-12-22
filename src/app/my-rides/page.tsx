@@ -28,6 +28,7 @@ import {
   fetchMyPostedRides,
   fetchMySentRequests,
   rejectJoinRequest,
+removeAcceptedPassenger,
   withdrawJoinRequest,
 } from "@/lib/rides";
 import { formatRideDate, formatRideTime, getInitials } from "@/lib/helpers";
@@ -129,7 +130,40 @@ const TEST_STUDENT_PREVIEW = false;
       setBusyId(null);
     }
   };
+const handleRemovePassenger = async (req: JoinRequest) => {
+  if (!user) return;
 
+  const seats = req.seatsRequested || 1;
+
+  const ok = window.confirm(
+    `Remove ${req.requesterName} from this ride? ${seats} ${
+      seats === 1 ? "seat" : "seats"
+    } will become available again.`
+  );
+
+  if (!ok) return;
+
+  setError("");
+  setBusyId(req.id);
+
+  try {
+    await removeAcceptedPassenger(req, user.uid);
+
+    showToast(
+      `${req.requesterName} removed. ${seats} ${
+        seats === 1 ? "seat is" : "seats are"
+      } available again.`
+    );
+
+    await loadAll();
+  } catch (err) {
+    setError(
+      err instanceof Error ? err.message : "Could not remove passenger."
+    );
+  } finally {
+    setBusyId(null);
+  }
+};
   const handleDeleteRide = async (ride: Ride) => {
     if (!user) return;
     const ok = window.confirm(
@@ -387,6 +421,7 @@ const TEST_STUDENT_PREVIEW = false;
                                     ) : (
                                       <Check className="h-3.5 w-3.5" />
                                     )}
+
                                     Accept
                                   </button>
                                   <button
@@ -400,6 +435,21 @@ const TEST_STUDENT_PREVIEW = false;
                                   </button>
                                 </>
                               )}
+{req.status === "accepted" && (
+  <button
+    type="button"
+    onClick={() => handleRemovePassenger(req)}
+    disabled={busyId === req.id}
+    className="inline-flex items-center gap-1 rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-semibold text-rose-600 transition hover:bg-rose-50 disabled:opacity-50 dark:border-rose-800 dark:bg-slate-900 dark:text-rose-400 dark:hover:bg-rose-950/40"
+  >
+    {busyId === req.id ? (
+      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+    ) : (
+      <X className="h-3.5 w-3.5" />
+    )}
+    Remove passenger
+  </button>
+)}
                               <button
                                 type="button"
                                 title="Report user"
@@ -481,7 +531,12 @@ const TEST_STUDENT_PREVIEW = false;
                       Declined
                     </span>
                   )}
-
+{req.status === "removed" && (
+  <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">
+    <XCircle className="h-3.5 w-3.5" />
+    Removed by poster
+  </span>
+)}
                   <button
                     type="button"
                     title="Report ride / poster"
